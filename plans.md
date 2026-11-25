@@ -12,6 +12,10 @@ Every plan file an agent generates goes to repo-root `.plans/` — never a harne
 
 Every plan records its provenance in an accompanying `<plan>.prompts.md` companion: the original prompt that initiated the plan and every followup prompt that shaped it — verbatim, untruncated, in order — with timestamps only where the agent can actually observe them (never fabricated), and the agent model that generated it (as reported by the harness). The plan file itself only links to the companion and never inlines prompts (inlined prompts with plans confuse readers and agents).
 
+Record the prompt as written. Do not correct spelling, grammar, product names, or punctuation.
+The companion is a living transcript: update it as the work proceeds and before the session ends.
+It covers implementation follow-ups, revisions, and the user's answers to agent questions that change direction; it does not stop at the planning prompts.
+
 ## no condensed proposals
 
 Never do condensed proposals for complicated changes. For non-trivial design changes, write a proper proposal/comparison document (schema options, concrete examples, trade-off tables, code-impact inventory) before asking for a decision. Multi-choice tool questions alone are not acceptable for complicated changes.

@@ -13,6 +13,12 @@ Insert any project-specific overrides under the custom segment:
 # CUSTOM
 ```
 
+## design record
+
+Create a repo-root `DESIGN.md` per [design.md](design.md) and reference it from `AGENTS.md`.
+The design record holds evergreen decisions and the reasons behind them.
+Dated plans, prompts, and session logs stay in `.plans/`.
+
 ## writing style
 
 Write all content and all response prose in [ASD-STE100](https://en.wikipedia.org/wiki/Simplified_Technical_English) (Simplified Technical English) style. Content is every document, comment, description, and commit message you author. Response prose is every sentence you write in conversation. Code, code blocks, identifiers, commands, and syntax-directed formats are not prose; keep them as their syntax dictates.
