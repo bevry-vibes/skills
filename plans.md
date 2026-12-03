@@ -1,57 +1,85 @@
 # plans
 
-Use [agent-detect](https://github.com/bevry-vibes/agent-detect) for agent identification (harness, provider, model).
+Cross-harness plan conventions: how every harness writes, records, updates, and commits its plans.
 
-Cross-harness plan conventions — how every harness working on a project writes, records, and commits its plans.
+## requirements
 
-## where plans live
+These tools are required. Do not hand-write what they generate.
 
-Every plan file an agent generates goes to repo-root `.plans/` — never a harness-private directory — named `.plans/<epoch-ms>-<slug>.md`, so plans from different harnesses share one chronological space.
+- [agent-detect](https://github.com/bevry-vibes/agent-detect) — agent identification and the `Assisted-by` trailers.
+- [ai-export](https://github.com/bevry-vibes/ai-export) — provenance companions from session transcripts.
+- [Desert Ant](https://desertant.com/) — the `desertant` (or `da`) CLI: Redact for identity and financial categories, and Title for headings.
+- [gitleaks](https://github.com/gitleaks/gitleaks) — technical-secret redaction.
+- [sqlite3](https://sqlite.org/cli.html) — database-backed harness session stores.
 
-## provenance companion
+`ai-export session` requires Desert Ant and gitleaks by default. Use `--no-titles` when title generation fails. If redaction or another safety check fails, do not commit unredacted output: redact the affected content yourself first.
 
-Every plan records its provenance in an accompanying `<plan>.prompts.md` companion: the original prompt that initiated the plan and every followup prompt that shaped it — verbatim, untruncated, in order — with timestamps only where the agent can actually observe them (never fabricated), and the agent model that generated it (as reported by the harness). The plan file itself only links to the companion and never inlines prompts (inlined prompts with plans confuse readers and agents).
+## when to write and update a plan
 
-Record the prompt as written. Do not correct spelling, grammar, product names, or punctuation.
-The companion is a living transcript: update it as the work proceeds and before the session ends.
-It covers implementation follow-ups, revisions, and the user's answers to agent questions that change direction; it does not stop at the planning prompts.
+- Write a plan before implementing non-trivial work, when direction or trade-offs need agreement, or when the user asks for one.
+- Update the plan when decisions, scope, implementation details, or follow-ups change.
+- Regenerate the companion whenever the plan changes and before handoff.
+- Commit the plan and its companion before each plan-mode exit and before handoff, so their history stays traceable.
 
-## no condensed proposals
+## the plan file
+
+Every plan goes in the repo-root `.plans/` directory, never a harness-private directory:
+
+```text
+.plans/<epoch-ms>-<slug>.md
+```
+
+Start the plan with a bullet list: one `* Assisted-by:` bullet per agent in the session, then a `* Companion:` bullet linking the transcript companion.
+
+```md
+* Assisted-by: <harness> · <model> <agent-id@local>
+* Companion: [<epoch-ms>-<slug>.session.md](<epoch-ms>-<slug>.session.md)
+```
+
+Generate the `Assisted-by` bullets fresh for each artifact with:
+
+```sh
+agent-detect trailer assisted-by --all
+```
+
+Prefix each output line with `* `. Never guess, cache, or copy a trailer. If generation fails, fix it rather than write the plan without it.
+
+### no condensed proposals
 
 Never do condensed proposals for complicated changes. For non-trivial design changes, write a proper proposal/comparison document (schema options, concrete examples, trade-off tables, code-impact inventory) before asking for a decision. Multi-choice tool questions alone are not acceptable for complicated changes.
 
-## commit the plan before plan_exit
+## the companion file
 
-The plan file and its `.prompts.md` companion are committed (per commits.md: build first; per author.md: generated trailer) before each plan-mode exit, so plan and prompt updates are traceable in git history.
+The companion is `.plans/<plan>.session.md`, beside the plan. It is the full transcript that produced and shaped the plan — prompts and responses, verbatim and untruncated, in order, carrying the agent identity for each response. Never inline the transcript in the plan file.
 
-## plan introductions carry the Assisted-by line
+Generate or regenerate it with:
 
-A plan's introduction starts with the session's `Assisted-by` trailer (the placement rule is here; the trailer rules — agent-detect generation, never cached or guessed — live in author.md) alongside the provenance companion link. If generation fails, fix it rather than proceed without it.
+```sh
+plan=".plans/<epoch-ms>-<slug>"
+cache="$HOME/.local/share/ai-export/cache/<epoch-ms>-<slug>.json"
+ai-export session --cache="$cache" > "${plan}.session.md"
+```
 
-## session summaries at handoff
+- Add `--no-titles` if Desert Ant Title fails.
+- If Desert Ant Redact or gitleaks fails, do not commit unredacted output; redact the affected content yourself.
+- Existing `.prompts.md` companions stay as they are; new plans use `.session.md`.
 
-When a harness session hands off (context exhaustion or user request), save every compaction summary the session produced into `.plans/` so a future session can reconstruct the full history.
+### pruning the companion
 
-**Where crush keeps it.** Per-project sqlite at `.crush/crush.db` (the per-project data dir is listed in `%LOCALAPPDATA%\crush\projects.json`). Tables: `sessions` (id, title, message_count, `created_at`/`updated_at`) and `messages` (session_id, role, `parts`, `created_at`, `is_summary_message`). Gotcha: the schema comment claims milliseconds, but the stored values are **epoch seconds**. The main session is the row with the largest `message_count` (the many 2-message "Untitled Session" rows are title-generation side effects).
+The companion carries only the prompts, responses, and summaries that shaped this plan. Prune prompts, responses, and summaries from another workstream. Also prune prompts, responses, and summaries that do not relate to the plan, or that are private or redacted. The agent writing, maintaining, or updating the plan decides what stays. An `agent-detect` companion must not carry `ai-export` work, and vice versa.
 
-**What to extract.**
+Keep the working state in a local cache outside the repository — never committed — at `~/.local/share/ai-export/cache/<plan-stem>.json`:
 
-- Summaries: `messages` rows with `is_summary_message = 1`, ordered by `created_at`. The body is the concatenation of the `text` parts of the `parts` JSON array (skip `reasoning`/`finish` parts).
-- User-prompt log: `role = 'user'` messages with at least one `text` part, scoped per summary window. Tool results come back as user-role messages with `function_call_response` parts and no text, so this isolates the real prompts.
+```json
+{
+  "titles": [
+    ["opencode", "ses_...", "msg_...", "Short heading title"]
+  ],
+  "prunes": [
+    ["opencode", "ses_...", "msg_...", "unrelated: ai-export work"],
+    ["opencode", "ses_...", "msg_...", "private"]
+  ]
+}
+```
 
-**How (the pipeline that worked).**
-
-1. `sqlite3 -json .crush/crush.db "SELECT ..."` dumps raw rows (the whole `parts` blob; no JSON paths in the shell), then a `tmp-*.ps1` run via `pwsh -NoProfile -File` parses `parts` with `ConvertFrom-Json`.
-2. One plan file per summary: `.plans/<created_at × 1000>-session-summary-<n>-of-<count>.md`, standard header (`Assisted-by` per author.md, companion link), body verbatim.
-3. Companion `<plan>.prompts.md`: session metadata (id, harness combo, window bounds) plus the prompt log scoped to that summary's window: the user prompts after the prior summary (or session start, for the first one) through this summary, each headed by its observed timestamp (in the session's timezone, with the epoch seconds). Every companion additionally carries a "Post-steering" section: the prompts issued after this summary through the next one (for the latest, through the present). When the next summary lands, that set becomes its window.
-4. Write files with `[System.IO.File]::WriteAllText`, joining lines on "`n" (LF; never `Set-Content` for this — see powershell.md).
-
-**Pitfalls hit while doing it.**
-
-- The mvdan/sh tool expands `$[0]` inside single quotes, so `json_extract(parts, '$[0].type')` inlined in a bash command silently becomes `0.type`; keep JSON paths out of the shell.
-- PowerShell: `[long]$obj.Prop` binds the cast to `$obj`, not the property; parenthesize as `[long]($obj.Prop)`, or pass the JSON number (already Int64 after `ConvertFrom-Json`) straight into a typed parameter.
-- PowerShell: `@($a, $arr, $b) -join "`n"` stringifies nested arrays as `System.Object[]`; flatten first (e.g., `[void]$list.Add(...)` in a loop).
-- Backticks inside PowerShell double-quoted strings are escape characters (a line-ending backtick is a continuation and breaks the parse); keep backtick-containing literals in single-quoted strings.
-- The mvdan/sh tool has no `head`/`tail`/`ls -t`; use pwsh for text work.
-
-`.crush/` is gitignored; never commit the database itself.
+`titles` is maintained by `ai-export`: it reuses stored `[harness, session, message, title]` tuples and appends new ones. `prunes` is yours: each `[harness, session, message, reason]` tuple removes that message before rendering. Update the prunes as the plan evolves, and pass the same `--cache` on every regeneration. If a whole session or handoff is unrelated to the plan, do not include it in the companion at all.
