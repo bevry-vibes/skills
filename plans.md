@@ -50,7 +50,7 @@ Never do condensed proposals for complicated changes. For non-trivial design cha
 
 ## the companion file
 
-The companion is `.plans/<plan>.companion.md`, beside the plan. Legacy `.plans/<plan>.session.md` companions remain valid in place and are not renamed. It is the full transcript that produced and shaped the plan — prompts and responses, verbatim and untruncated, in order, carrying the agent identity for each response. Never inline the transcript in the plan file.
+The companion is `.plans/<plan>.companion.md`, beside the plan. It is the full transcript for the plan — prompts and responses from the workstream that produced and shaped it, verbatim and untruncated, in order, carrying the agent identity for each response. Never inline the transcript in the plan file.
 
 Generate or update it with:
 
@@ -59,13 +59,31 @@ plan=".plans/<epoch-ms>-<slug>"
 ai-export companion "${plan}.companion.md"
 ```
 
-- The current session is added automatically; existing sessions in the companion are hydrated when their store is available locally.
+- The current session is added automatically; use `--no-inherit` to prevent that. Existing sessions in the companion are hydrated when their store is available locally.
 - Entry bodies are immutable. Missing `time` and title metadata are filled in as machines with the canonical session data run the command.
 - Do not sort manually. `companion` sorts automatically once every entry has a timestamp.
 - `--no-titles` skips missing title generation.
 - If Desert Ant Redact or gitleaks fails, do not commit unredacted output.
 - `--json --dry-run` previews the JSON representation; `--json` writes and prints it.
-- Existing `.prompts.md` companions stay as they are; new plans use `.companion.md`.
+- Legacy `.plans/<plan>.session.md` and `.plans/<plan>.prompts.md` companions remain valid in place and are not renamed.
+
+### surgical companions
+
+If you wish to surgically make a companion (e.g. from only specific messages), you can use `ai-export view --json` first to find the messages you want, then amend the companion with only them via:
+
+```sh
+ai-export companion "${plan}.companion.md" --no-inherit \
+  --message=ses_.../msg_... \
+  --message=ses_.../msg_...
+```
+
+- `--no-inherit` stops the current session from being added automatically.
+- `--message` adds only the selected messages. Repeat it for more messages; selections are additive.
+- `--session` adds a whole session. Repeat it for more sessions; `--session` and `--message` combine.
+- A bare message id resolves through the current session and local stores. Use a session-qualified selector when the id is ambiguous.
+- The `--[no-]inherit` option is global. It applies to `companion`, `view`, and `inspect`.
+- This is the preferred flow for retrospective plans and for adding a few messages to an existing companion.
+- `view` output is for inspection only. Never redirect it into the companion.
 
 ### pruning the companion
 
