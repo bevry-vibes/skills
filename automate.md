@@ -37,9 +37,13 @@ A task-specific app has a small, visible scope:
 
 The helper exposes a file-based command protocol. It opens and reads the Settings UI, clicks controls, and writes results. The app is an `LSUIElement` agent, so it has no Dock icon. The user grants Accessibility once. A rebuild with the same certificate keeps the grant.
 
+The reusable TCC checks and packaging scripts live in [macos-tcc](https://github.com/bevry-vibes/macos-tcc). It ships a Rust crate, a Swift package, a doctor CLI, a helper sample, and the app-bundle, signing, and reset scripts. The repository is the distribution: clone it, use a git tag or a path dependency, or vendor the scripts. No crates.io or SwiftPM registry publication is needed.
+
 ## build the app
 
 Use a native app bundle. The bundle gives the app a name, an icon, a bundle identifier, and a code signature. macOS uses all four for TCC.
+
+The [macos-tcc scripts](https://github.com/bevry-vibes/macos-tcc/tree/main/scripts) build, sign, and install this bundle. The Swift package also includes a `tcc-helper` sample.
 
 A minimal bundle:
 
@@ -124,6 +128,8 @@ codesign --force --sign "My Task Helper Code Signing" "My Task Helper.app"
 codesign -d -r- "My Task Helper.app"
 ```
 
+The [macos-tcc build script](https://github.com/bevry-vibes/macos-tcc/blob/main/scripts/build-helper-app.sh) implements this flow, including the stable identity lookup and the app bundle.
+
 `security find-identity -v -p codesigning` may not list a self-signed identity. `codesign -s <name>` still resolves it. Trust `codesign`, not `find-identity`.
 
 The first `codesign` with a new key can prompt "codesign wants to access key". Choose Always Allow once. Later signs are silent.
@@ -162,6 +168,8 @@ Request the smallest service that completes the task.
 | Full Disk Access | read protected paths that no scoped API reaches | no preflight API |
 
 Accessibility covers UI automation. Screen Recording is separate. A tool can read the Accessibility tree without Screen Recording. A screenshot or a pixel check needs Screen Recording.
+
+The [macos-tcc](https://github.com/bevry-vibes/macos-tcc) Rust crate and Swift package wrap these preflight and request calls.
 
 Do not request Full Disk Access when Files and Folders or a scoped API is enough. Full Disk Access has no preflight API. Use a protected path as a probe. [command-centre](https://github.com/bevry-vibes/command-centre) probes `/Library/Preferences/com.apple.TimeMachine.plist` because macOS 27 protects the user TCC database even from a Full Disk Access app. A successful open means the grant is present. A missing file means "try the next probe", not "denied".
 
@@ -203,6 +211,8 @@ tccutil reset AppleEvents com.example.mytaskhelper
 ```
 
 Service names vary by macOS. Check `tccutil help` when a name is rejected. Reset only your app's bundle identifier. Do not reset another app's grants without the user's approval.
+
+The [macos-tcc reset script](https://github.com/bevry-vibes/macos-tcc/blob/main/scripts/tcc-reset.sh) wraps these commands.
 
 After a reset, relaunch the app and request the permission again. Read the TCC log when the requirement does not match:
 
@@ -343,3 +353,4 @@ For data changes, take a backup first and print the restore command. Never hide 
 - [build.md](build.md) covers app packaging, login-autostart, code signing, and the TCC model for menu-bar apps.
 - [design.md](design.md) records evergreen decisions and hard-won lessons.
 - The [say-voice](https://github.com/bevry-vibes/say-voice) project covers the announcement voice.
+- [macos-tcc](https://github.com/bevry-vibes/macos-tcc) is the code companion: Rust crate, Swift package, doctor CLIs, helper sample, and app-bundle scripts.
