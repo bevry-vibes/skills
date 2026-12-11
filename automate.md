@@ -37,7 +37,7 @@ A task-specific app has a small, visible scope:
 
 The helper exposes a file-based command protocol. It opens and reads the Settings UI, clicks controls, and writes results. The app is an `LSUIElement` agent, so it has no Dock icon. The user grants Accessibility once. A rebuild with the same certificate keeps the grant.
 
-The reusable TCC checks and packaging scripts live in [macos-tcc](https://github.com/bevry-vibes/macos-tcc). It ships a Rust crate, a Swift package, a doctor CLI, a helper sample, and the app-bundle, signing, and reset scripts. The repository is the distribution: clone it, use a git tag or a path dependency, or vendor the scripts. No crates.io or SwiftPM registry publication is needed.
+The reusable TCC checks and packaging scripts live in [macos-tcc](https://github.com/bevry-vibes/macos-tcc). It ships a Rust crate, a Swift package, a doctor CLI, a helper sample, and the app-bundle, signing, and reset scripts. The Rust crate is on crates.io; Swift and the scripts use the repository directly. Clone it, use a git tag or a path dependency, or vendor the scripts. No SwiftPM registry publication is needed.
 
 ## build the app
 
