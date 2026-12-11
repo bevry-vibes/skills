@@ -224,7 +224,62 @@ Set the target app frontmost before a key event. Check the frontmost app before 
 
 For long passes, start `caffeinate` and stop if the screen locks. Read `CGSSessionCopyCurrentDictionary` and check `CGSSessionScreenIsLocked`.
 
-The [automate-apple-shortcuts-automations design](https://github.com/bevry-vibes/automate-apple-shortcuts-automations/blob/main/DESIGN.md) records the hard-won UI rules: screenshot pixels are not native points, `AXPress` works for AppKit, true clicks work for SwiftUI, Enter submits forms, and a destructive dialog often defaults to Cancel.
+### find the window
+
+Use `CGWindowListCopyWindowInfo` to find a SwiftUI `WindowGroup`, a `MenuBarExtra` panel, or a floating drag window. Do not pass `.optionOnScreenOnly`. It misses the menu-bar panel (layer 101) and floating windows.
+
+```swift
+import CoreGraphics
+
+let windows = CGWindowListCopyWindowInfo([.excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+for window in windows {
+    guard let owner = window[kCGWindowOwnerName as String] as? String, owner == "MyTask",
+          let id = window[kCGWindowNumber as String] as? Int,
+          let bounds = window[kCGWindowBounds as String] as? [String: CGFloat] else { continue }
+    let layer = window[kCGWindowLayer as String] as? Int ?? 0
+    print(id, bounds, layer)
+}
+```
+
+`kCGWindowBounds` uses a top-left origin. AppKit uses a bottom-left origin. Convert through the content view: `content.convert(point, to: nil)`, then `window.convertPoint(toScreen:)`.
+
+### capture the screen
+
+Use the helper app, not a terminal. The helper holds the Screen Recording grant.
+
+```sh
+screencapture -x /path/full.png
+screencapture -x -l <windowID> /path/window.png
+```
+
+A Retina capture is 2x the window's point size. A 2560x1440 point screen produces a 5120x2880 pixel image. Scale pixel measurements before you compare them to AppKit points.
+
+### drag, click, and type
+
+A synthetic `CGEvent` mouse-down, move, and up sequence may not start SwiftUI's native `.onDrag`. Use a true drag from the helper, or run `cliclick` under the helper's grant. Do not grant the terminal to run `cliclick`.
+
+```sh
+/opt/homebrew/bin/cliclick -m verbose -w 150 m:x,y dd:x,y dm:x2,y2 dm:x3,y3
+/opt/homebrew/bin/cliclick du:x3,y3
+```
+
+`cliclick` commands: `m:x,y` move, `c:x,y` click, `dd:x,y` drag down, `dm:x,y` drag move, `du:x,y` drag up, `kp:key` press key. The installed version does not accept `wait:<ms>`; split the release into a separate invocation. Give SwiftUI a few hundred milliseconds per step.
+
+### activate an accessory app
+
+An `LSUIElement` menu-bar app may not become frontmost with `tell application "MyTask" to activate`. Click the window title bar once, then check `NSWorkspace.shared.frontmostApplication` or the Accessibility `AXFrontmost` attribute. Do not send a key until the target is frontmost.
+
+Do not use `osascript` from a terminal to check frontmost or permissions. The helper's own Accessibility and `NSWorkspace` APIs give the answer without a terminal grant.
+
+### verify with pixels and recordings
+
+Read a pixel with `NSBitmapImageRep.colorAt(x:y:)`. Flip Y with `pixelsHigh - 1 - y`, and multiply point coordinates by the Retina scale.
+
+For a screen recording, extract frames with AVFoundation. Set `appliesPreferredTrackTransform = true` on `AVAssetImageGenerator`, then write the `CGImage` to PNG with `NSBitmapImageRep`.
+
+The [automate-apple-shortcuts-automations design](https://github.com/bevry-vibes/automate-apple-shortcuts-automations/blob/main/DESIGN.md) records more UI rules: `AXPress` works for AppKit, Enter submits forms, a destructive dialog often defaults to Cancel, and a virtualized list can return stale or duplicate rows.
+
+Project-specific window names, UserDefaults keys, local paths, and debug flags belong in a local `automate.md` override. Do not add them to this shared guide.
 
 ## safety and user control
 
