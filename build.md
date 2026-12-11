@@ -8,12 +8,13 @@ Build, packaging, and login-autostart for cross-platform menu-bar/tray desktop a
 - Deno sites built with Vite: keep the Vite major in the `deno.json` imports map. A root `package.json` anchor is not needed on Deno 2.9+ with Vite 8. Add one only if a plugin peer floats to a Vite that needs a Node builtin Deno lacks.
 - Pin each app's Vite dev/preview ports with `strictPort: true`, so a household of Tauri/Vite apps on one machine never collide.
 - Tauri build bridge: `build.beforeDevCommand` starts the frontend dev server, `build.devUrl` points at it, `build.beforeBuildCommand` runs the frontend build, `build.frontendDist` points at its output.
+- Pin every toolchain dependency to the latest version available on all supported platforms: Rust in `rust-toolchain.toml`, Node in `.nvmrc` or `engines`, Deno in `deno.json`, and Swift in `Package.swift` and CI. Use the same versions in CI.
 - Rust release profile: `strip = true`, `lto = true`, `codegen-units = 1`.
 - Rust repos that follow the tab convention: add `rustfmt.toml` with `hard_tabs = true`, so `cargo fmt --check` passes without converting the codebase to spaces.
 
 ## ci
 
-- Pin the Rust toolchain in `rust-toolchain.toml` (`channel = "1.100.0"`, `components = ["clippy", "rustfmt"]`) and use the same version in CI (`dtolnay/rust-toolchain@1.100.0`). A rustfmt update can otherwise fail `cargo fmt --check` on an unchanged tree.
+- Pin the Rust toolchain in `rust-toolchain.toml` (`channel = "1.100.1"`, `components = ["clippy", "rustfmt"]`) and use the same version in CI (`dtolnay/rust-toolchain@1.100.1`). A rustfmt update can otherwise fail `cargo fmt --check` on an unchanged tree.
 - Keep each GitHub action on its current major, and read the run annotations. A major that targets a deprecated Node runtime still runs, but GitHub forces a newer Node and warns. At the 2026-11 pass, `actions/checkout@v7`, `actions/upload-artifact@v7`, `actions/cache@v6`, and `softprops/action-gh-release@v3` were current. `Swatinem/rust-cache@v2`, `denoland/setup-deno@v2`, and `step-security/setup-zig@v2` were current.
 
 ## menu-bar apps
