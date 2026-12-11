@@ -34,6 +34,7 @@ Install is an invariant: stop the running instance → place the binary/bundle a
 
 - **macOS** — install the app bundle at `~/Applications/<App>.app` (`LSUIElement`, code-signed) and write a LaunchAgent plist at `~/Library/LaunchAgents/<label>.plist` (`RunAtLoad`, `ProgramArguments` = the bundle binary + its args). Sign with a stable identity — env override, then a keychain identity, then ad-hoc `-`. The macOS TCC grant keys to the code requirement: an ad-hoc signature has only a cdhash, so every rebuild re-prompts, while a certificate gives `identifier + certificate root` and survives rebuilds.
 - **Windows** — register `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (REG_SZ, value = quoted exe path + its args), with the exe at a stable path under `%LOCALAPPDATA%\Programs\<app>\`.
+- Set `AssociatedBundleIdentifiers` to the app bundle ID in a legacy LaunchAgent so Login Items can attribute it to the app rather than the signing certificate's organization. macOS caches the old attribution; a fresh install or `sfltool resetbtm` plus logout is required before treating the displayed name or icon as verified.
 - **Linux** — user-session apps get an XDG autostart desktop entry (`~/.config/autostart/<id>.desktop`, `Type=Application`, `Exec`, `X-GNOME-Autostart-enabled=true`); daemons and dedicated-user modes get a systemd unit — hardened (`NoNewPrivileges=true`, `ProtectSystem=strict`) and `systemctl enable`d.
 
 ## tcc
