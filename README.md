@@ -20,6 +20,7 @@ Once initialised, reference these in your project's `AGENTS.md` (don't copy, jus
 - @./plans.md our instructions to AIs on plan conventions
 - @./design.md our instructions on evergreen design records, hard-won lessons, and revisions
 - @./build.md our instructions to AIs on building, packaging, login-autostart, and macOS TCC for menu-bar/tray apps
+- @./automate.md our rules for macOS automation permissions — never grant a terminal or general harness; build a task-specific app with an icon and a stable signature
 - @./emdash.md our instructions to AIs on EmDash CMS deployment and operations — Cloudflare Workers and Node, seeding, i18n, plugins
 - @./python.md our instructions to AIs on Python work — uv always, stdlib first
 - @./powershell.md our instructions to AIs on PowerShell 7.6+ work
