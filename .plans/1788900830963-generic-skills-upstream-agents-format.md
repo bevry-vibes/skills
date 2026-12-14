@@ -21,7 +21,7 @@ Status: **executed 2026-09-09** — the follow-up batch to
 
 - **Merged (2026-09-09)** — skills#2, aural-keyboard#3, agent-detect#2, and all nine AGENTS.md-normalization PRs merged (merge commits, remote branches deleted); aural `main` CI green post-merge. Post-review refinements before the merge: bump-commit bullet dropped from agent-detect's tweaks; the version check happens before the tag; nightly dropped everywhere (cut releases only) with the versioning rule (semver default, calver election) kept upstream.
 
-- **AGENTS.md normalization PRs** (`conventions/agents-format` branch in each): command-centre#2, image-cleanup-for-icons#2, zig-sqlite-compare#2, kagi-assistant-client#2, windows-battery-safety#2, windows-natural-scrolling#2 (intro completion), agent-detect#2, automate-apple-shortcuts-automations#2, tts-comparison#2, sumba-bisa#2 (footer removal + intro reflow). sumba CI green.
+- **AGENTS.md normalization PRs** (`conventions/agents-format` branch in each): command-centre#2, image-cleanup-for-icons#2, zig-sqlite-compare#2, kagi-assistant-client#2, windows-battery-safety#2, windows-natural-scrolling#2 (intro completion), agent-detect#2, macos-shortcuts-automator#2, tts-comparison#2, sumba-bisa#2 (footer removal + intro reflow). sumba CI green.
 - **Retroactive release retitling** — aural-keyboard's 7 releases now `vX.Y.Z — <headline>`.
 
 ## Decisions

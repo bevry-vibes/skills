@@ -6,7 +6,7 @@ Status: **executed and merged 2026-09-09** — all 12 actionable repos swept; on
 |---|---|---|
 | skills | bevry-vibes/skills#1 | minimax.md re-flow |
 | aural-keyboard | bevry-vibes/aural-keyboard#2 | 16-file re-flow (md + Rust comments) + AGENTS.md kilo→plans/conventions; `.zcode` stale draft removed; local commits.md flagged stale (pins a Cline trailer, says agent-detect unavailable — it works now). **CI:** first run failed all 3 platforms — the re-break dropped the 2-space doc-list continuation indent in system.rs (clippy `doc_lazy_continuation`, `-D warnings`); fixed in 7eab004, CI green |
-| automate-apple-shortcuts-automations | bevry-vibes/automate-apple-shortcuts-automations#1 | 3 md re-flow + .gitignore dup CUSTOM dropped |
+| macos-shortcuts-automator | bevry-vibes/macos-shortcuts-automator#1 | 3 md re-flow + .gitignore dup CUSTOM dropped |
 | image-cleanup-for-icons | bevry-vibes/image-cleanup-for-icons#1 | DESIGN.md + process.py re-flow (compileall green) + bevry-labs→bevry-vibes refs |
 | package-managers | bevry-vibes/package-managers#1 | PLAN.md re-flow only; **origin retargeted bevry-labs→bevry-vibes** |
 | tts-comparison | bevry-vibes/tts-comparison#1 | AGENTS.md org refs |
@@ -33,7 +33,7 @@ Two things, applied across every repo in the `bevry-vibes` GitHub org (13 repos,
 | agent-detect | Zig | mixed (root docs DONE; `.plans/` archives wrapped) | none (already conformant this session) |
 | skills | — | mixed (`minimax.md` wrapped) | source — re-flow its own `minimax.md` |
 | aural-keyboard | Rust | wrapped (DESIGN/README/meta) | stale `kilo.md` ref, old `meta.md` pattern, `.kilo/plans/` |
-| automate-apple-shortcuts-automations | Python | wrapped (DESIGN/README/AGENTS) | dup CUSTOM block in `.gitignore` |
+| macos-shortcuts-automator | Python | wrapped (DESIGN/README/AGENTS) | dup CUSTOM block in `.gitignore` |
 | image-cleanup-for-icons | Python | mixed (DESIGN wrapped) | stale `bevry-labs/skills` + wrong `agent-detection` slug |
 | package-managers | Python | mixed (PLAN.md only) | bespoke governance (light-touch: PLAN.md only) |
 | tts-comparison | HTML | long-line (conformant) | stale `bevry-labs/skills` org |
@@ -68,7 +68,7 @@ Two things, applied across every repo in the `bevry-vibes` GitHub org (13 repos,
 ### Re-flow + sync (5)
 - **skills** — re-flow `minimax.md` only.
 - **aural-keyboard** (Rust) — re-flow `DESIGN.md`, `README.md`, `meta.md` (if it still exists); sync: `.kilo/plans/`→`.plans/`; replace retired `kilo.md` ref with `plans.md`; add `conventions.md`/`plans.md` pointers; **`meta.md` is already resolved into `commits.md` in recent commits** — on fresh pull, fold any leftover and retire it, noting anything generic as an upstream candidate. Measure + re-flow Rust code comments if wrapped.
-- **automate-apple-shortcuts-automations** (Python) — re-flow `DESIGN.md`, `README.md`, `AGENTS.md`; sync: remove duplicated empty CUSTOM block in `.gitignore`; `.kilo/plans/`+`.zcode/plans/`→`.plans/`. Python `#` comments if wrapped.
+- **macos-shortcuts-automator** (Python) — re-flow `DESIGN.md`, `README.md`, `AGENTS.md`; sync: remove duplicated empty CUSTOM block in `.gitignore`; `.kilo/plans/`+`.zcode/plans/`→`.plans/`. Python `#` comments if wrapped.
 - **image-cleanup-for-icons** (Python) — re-flow `DESIGN.md`; sync: `bevry-labs/skills`→`bevry-vibes/skills`, `bevry-labs/agent-detection`→`bevry-vibes/agent-detect` in AGENTS.md; plan-archive migration if applicable.
 - **package-managers** (Python) — re-flow `PLAN.md` only; leave bespoke AGENTS.md/configs untouched; plan-archive migration if applicable.
 
@@ -93,7 +93,7 @@ Executed in [1788900830963-generic-skills-upstream-agents-format.md](17889008309
 
 ## Order
 
-skills → aural-keyboard → automate-apple-shortcuts-automations → image-cleanup-for-icons → package-managers → the 7 sync-only repos.
+skills → aural-keyboard → macos-shortcuts-automator → image-cleanup-for-icons → package-managers → the 7 sync-only repos.
 
 ## Verification (per repo)
 

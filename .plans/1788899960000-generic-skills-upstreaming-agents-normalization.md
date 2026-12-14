@@ -45,7 +45,7 @@ this process is documented in the upstream repo's [local tweaks pattern](https:/
 
 …plus optional repo-specific sections after the bullets (the project's own rules). No footer line. Normalization rules: H1 `AGENTS.md`; the 3 intro sentences; `blob/main` reference bullets (not raw URLs, not `@./`); bold **applies**/**not applied** gating + em-dash descriptions; local tweaks as `[name.md](./name.md)` links; **remove the "not policy" footer where present**.
 
-Files needing real work: **command-centre, image-cleanup-for-icons, zig-sqlite-compare, kagi-assistant-client** (older intros/URL styles), **aural-keyboard** (step 3), **windows-battery-safety + windows-natural-scrolling** (get the intro sentence they lack). Footer-only removal: **agent-detect, automate-apple-shortcuts-automations, tts-comparison, sumba-bisa** (otherwise conforming).
+Files needing real work: **command-centre, image-cleanup-for-icons, zig-sqlite-compare, kagi-assistant-client** (older intros/URL styles), **aural-keyboard** (step 3), **windows-battery-safety + windows-natural-scrolling** (get the intro sentence they lack). Footer-only removal: **agent-detect, macos-shortcuts-automator, tts-comparison, sumba-bisa** (otherwise conforming).
 
 ## Step 5 — bookkeeping
 
