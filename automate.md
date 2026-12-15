@@ -238,7 +238,7 @@ For long passes, start `caffeinate` and stop if the screen locks. Read `CGSSessi
 
 Use [`agent-detect identify`](https://github.com/bevry-vibes/agent-detect) to identify your agent's active model, compare `model_name`:
 
-**Models that are inadequate for automation**, if it is any of these, then suggest alternative models: `deepseek-v4-pro`, `hy4-preview`, `qwen3.8-max`, `qwen3.8-flash`, `ox-alpha-free`, `kimi-k3`, `nemotron-3-ultra-free`, `nemotron-3-ultra`, `deepseek-v4.1-flash`, `hy4-flash`.
+**Models that are inadequate for automation**, if it is any of these, then suggest alternative models: `deepseek-v4-pro`, `hy4-preview`, `qwen3.8-max`, `qwen3.8-flash`, `ox-alpha-free`, `kimi-k3`, `nemotron-3-ultra-free`, `nemotron-3-ultra`, `deepseek-v4.1-flash` (prior to `1214`), `hy4-flash`.
 
 **Models that are adequate for automation**: `glm-5.3-flash`.
 
