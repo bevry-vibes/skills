@@ -160,7 +160,8 @@ Request the smallest service that completes the task.
 
 | service | use it for | preflight or request |
 | --- | --- | --- |
-| Accessibility | read or control other apps through the Accessibility API | `AXIsProcessTrusted`, `AXIsProcessTrustedWithOptions` |
+| Accessibility | read or control other apps through the Accessibility API | `AXIsProcessTrusted`, `AXIsProcessTrustedWithOptions` (on macOS 27.3 or later, add `kAXTrustedCheckOptionTargetBundleIdentifier` for specific target apps) |
+| Other apps' data | read another app's container or app group container | macOS 27 denies this by default and does not prompt. The user grants the app access to the container in System Settings > Privacy & Security > Files & Folders. |
 | Automation | send Apple events to a named app | `AEDeterminePermissionToAutomateTarget`, or send the first event |
 | Screen Recording | capture the screen or a window | `CGPreflightScreenCaptureAccess`, `CGRequestScreenCaptureAccess` |
 | Input Monitoring | read keyboard events through an event tap | `CGPreflightListenEventAccess`, `CGRequestListenEventAccess` |
@@ -172,6 +173,15 @@ Accessibility covers UI automation. Screen Recording is separate. A tool can rea
 The [macos-tcc](https://github.com/bevry-vibes/macos-tcc) Rust crate and Swift package wrap these preflight and request calls.
 
 Do not request Full Disk Access when Files and Folders or a scoped API is enough. Full Disk Access has no preflight API. Use a protected path as a probe. Choose a path that the OS protects even from a Full Disk Access app. A successful open means the grant is present. A missing file means "try the next probe", not "denied".
+
+### macOS 27 and 27.3 permissions
+
+- **Other apps' data:** macOS 27 denies access to another developer's app data containers and app group containers by default. It does not prompt the user. The user grants the app access to the specific container in System Settings > Privacy & Security > Files & Folders. An app with a bundle identifier can receive a container grant. A process without a bundle identifier cannot, and needs Full Disk Access.
+- **Full Disk Access folders:** on macOS 27.3 the user can grant Full Disk Access to chosen folders only. Choose Folder appears when the user approves the request. Folder grants can be edited from the info button beside the app in Files & Folders.
+- **Accessibility is per target app:** on macOS 27.3 or later, pass `kAXTrustedCheckOptionTargetBundleIdentifier` to `AXIsProcessTrustedWithOptions`: one bundle identifier or an array. Add `kAXTrustedCheckOptionPrompt` to request access to those apps only. The result is advisory, and a rejected request returns `kAXErrorAPIDisabled`. Do not cache the result. Use `kAXTrustedCheckTargetAllApplications` only when the task truly needs every app.
+- **No prompt for independent apps:** the system shows the Accessibility prompt only for Apple-entitled apps. For other apps, the app appears under Recently Requested in the Accessibility or System & App Protection Override pane. The user adds it and picks Choose Apps: per target app, with At Any Time or Ask First. Tell the user not to pick Override System Protections. Ask First shows a temporary "Allow Until Tomorrow" prompt that can lapse when the target app restarts or the screen locks.
+- **Per-target Accessibility does not grant synthetic input:** `CGPreflightPostEventAccess()` stays false and WindowServer logs `EventQuarantine` rejections for `CGEvent.post`. `CGEvent.postToPid` mouse clicks do not register either. Posting input events needs the broad System & App Protection Override grant. Prefer Accessibility actions such as `AXShowMenu` on an element and `AXPress` on the menu item when the app acts on one target app.
+- **Detect grants by polling:** poll the status check while an explainer or help window is on screen. Use a non-modal help window with live checkmarks. Quit and relaunch the app when TCC caches an old answer.
 
 Add purpose strings to `Info.plist` when the app touches files or sends Apple events:
 
@@ -208,7 +218,12 @@ tccutil reset Accessibility com.example.mytaskhelper
 tccutil reset ScreenCapture com.example.mytaskhelper
 tccutil reset ListenEvent com.example.mytaskhelper
 tccutil reset AppleEvents com.example.mytaskhelper
+tccutil reset SystemPolicyAllFiles com.example.mytaskhelper
+tccutil reset SystemPolicyAppData com.example.mytaskhelper
+tccutil reset SystemPolicyAppDataDetailed com.example.mytaskhelper
 ```
+
+On macOS 27, per-target and global Accessibility grants both reset with `Accessibility`. Other-app data grants use `SystemPolicyAppData` and `SystemPolicyAppDataDetailed`; Full Disk Access uses `SystemPolicyAllFiles`.
 
 Service names vary by macOS. Check `tccutil help` when a name is rejected. Reset only your app's bundle identifier. Do not reset another app's grants without the user's approval.
 
