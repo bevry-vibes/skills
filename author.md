@@ -43,6 +43,10 @@ The `gh` CLI uploads attachments with `--attach` on issue, pull request, and com
 
 Give every attachment alt text that names what it shows. An attachment takes its attribution from the post that embeds it, so close the post with the assisted-by trailer after the attachment block.
 
+## email
+
+**Email goes through the user's default email app.** Compose and send every agent-authored email with the system's default mail client, so the sender identity, signature, and account configuration are the ones the user chose. Do not use a webmail session in a browser or a different mail app, even when another account is signed in. If the default app cannot send without interaction, open the prepared message there and ask the user to send it. The assisted-by trailer rules above still apply.
+
 ## signing
 
 **Signing is the human's act, and only the human's.** Human commits sign through the 1Password SSH agent — unlock 1Password first; the agent intermittently returns errors otherwise, and a locked agent fails the sign with "failed to write commit object" (unlock and retry).
