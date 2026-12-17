@@ -35,6 +35,14 @@ It applies to every artifact a human could otherwise read as their own words:
 - plan introductions — see plans.md;
 - session summaries at handoff — see plans.md.
 
+## attachments
+
+**Attachments live with the post, on the same service.** Upload images, videos, logs, and other files through the host's own attachment flow, and embed the asset URLs that the host returns. On GitHub issues, pull requests, discussions, and comments, use GitHub user attachments (`https://github.com/user-attachments/assets/...`). Do not use a third-party file host, a gist, or a separate repository.
+
+The `gh` CLI uploads attachments with `--attach` on issue, pull request, and comment commands only when the authenticated account has write access to the repository. The upload endpoint answers 404 when the account has only read or triage access, and it can refuse token types that other GitHub API calls accept. If `gh` cannot upload the file, use [OpenCode Browse](https://opencode.ai/product/browse) (the `browse` tool or CLI) in the browser where the user is signed in; the GitHub web uploader also works for the post's author when the account has only read access. Otherwise, ask the user to attach the file. Do not read browser cookies, session files, or credentials to bypass the upload endpoint, and do not fall back to an external host.
+
+Give every attachment alt text that names what it shows. An attachment takes its attribution from the post that embeds it, so close the post with the assisted-by trailer after the attachment block.
+
 ## signing
 
 **Signing is the human's act, and only the human's.** Human commits sign through the 1Password SSH agent — unlock 1Password first; the agent intermittently returns errors otherwise, and a locked agent fails the sign with "failed to write commit object" (unlock and retry).
