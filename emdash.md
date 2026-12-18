@@ -52,6 +52,7 @@ Lessons from deploying and operating EmDash CMS sites (Astro on Cloudflare Worke
 
 - `emdash` and `@emdash-cms/cloudflare` release in lockstep — upgrade them together.
 - Before upgrading, read the release notes of EVERY version between the installed one and the target — not only the target release. For each intermediate version, look for (a) behaviour and breaking changes to verify against your surfaces, (b) new capabilities worth adopting (e.g. `export-seed --media-base-url`, which makes exported seeds' media importable again), and (c) anything that belongs in your ops scripts or seed.
+- Cloudflare D1 caps each request at 1,000 queries (`maxQueriesPerRequest` in the Cloudflare adapter): on large sites `emdash media repair-usage --all` can stop with `CONTENT_USAGE_QUERY_LIMIT` and leave later collections untouched. Run `--collection <slug>` per collection and repeat large ones (already-indexed sources are cheap on later passes) until every collection reports `complete`; the CLI needs an admin session from `emdash login --url <site>`.
 
 ## Debugging playbook
 
