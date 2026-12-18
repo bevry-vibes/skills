@@ -144,22 +144,18 @@ function Read-MultiChoice {
 		return ($Opt.PSObject.Properties['Locked'] -and $Opt.Locked)   # legacy field name
 	}
 	$available = @(for ($i = 0; $i -lt $Options.Count; $i++) { if (-not (& $isUnavailable $Options[$i])) { $i } })
-	# unavailable rows group at the end: the available rows keep the caller's
-	# order, the unavailable ones follow in theirs — the wrapper Index values
-	# stay the caller's original option positions either way
+	# unavailable rows group at the end: the available rows keep the caller's order, the unavailable ones follow in theirs — the wrapper Index values stay the caller's original option positions either way
 	$unavailable = @(for ($i = 0; $i -lt $Options.Count; $i++) { if (& $isUnavailable $Options[$i]) { $i } })
 	$displayOrder = $available + $unavailable
 	$focusIndex = $available
-	# the action group of a row: empty for legacy checkbox rows. both returns
-	# carry the comma guard - & unrolls a single-element (or empty) array return
-	# into a scalar (or $null), and 'install'[0] is 'i'.
+	# the action group of a row: empty for legacy checkbox rows.
+	# both returns carry the comma guard - & unrolls a single-element (or empty) array return into a scalar (or $null), and 'install'[0] is 'i'.
 	$getActions = {
 		param($Opt)
 		if ($Opt.PSObject.Properties['Actions'] -and $Opt.Actions) { return , @($Opt.Actions) }
 		return , @()
 	}
-	# an action's caller color (ANSI escape string) or $null: the color paints
-	# the action text and its checked glyph
+	# an action's caller color (ANSI escape string) or $null: the color paints the action text and its checked glyph
 	$getActionColor = {
 		param($Opt, [string]$Name)
 		if ($Opt.PSObject.Properties['ActionColors'] -and $Opt.ActionColors -and $Opt.ActionColors.ContainsKey($Name)) {
@@ -180,9 +176,7 @@ function Read-MultiChoice {
 	$bold = $PSStyle.Bold
 	$previousTreatControlC = [Console]::TreatControlCAsInput
 
-	# the current selection as the caller sees it: action rows with a set radio
-	# contribute @{ Index; Option; Action } wrappers, ticked checkbox rows the
-	# option objects themselves
+	# the current selection as the caller sees it: action rows with a set radio contribute @{ Index; Option; Action } wrappers, ticked checkbox rows the option objects themselves
 	$buildSelection = {
 		$selection = @()
 		foreach ($i in $focusIndex) {
@@ -197,8 +191,7 @@ function Read-MultiChoice {
 		}
 		return , @($selection)
 	}
-	# the focused row's checked radio (clamped), or its first action — scriptblock
-	# assignments stay local, so this returns the value instead of setting it
+	# the focused row's checked radio (clamped), or its first action — scriptblock assignments stay local, so this returns the value instead of setting it
 	$actionCursorFor = {
 		$row = $focusIndex[$cursor]
 		if ($radioChoices.ContainsKey($row)) { return $radioChoices[$row] }
@@ -234,12 +227,8 @@ function Read-MultiChoice {
 		[Console]::CursorVisible = $false
 		while ($true) {
 			# fill the window: header + footer + a one-line breathing margin.
-			# positions are displayOrder slots (available rows first, then the
-			# grouped unavailable tail); the focused row sits at the cursor's
-			# slot because focusIndex is exactly the available segment.
-			# going up pulls $top back to the focused row (one row per keypress);
-			# going down drops leading rows until the focused row fits - the
-			# same one-row-at-a-time viewport shift, never a page restart.
+			# positions are displayOrder slots (available rows first, then the grouped unavailable tail); the focused row sits at the cursor's slot because focusIndex is exactly the available segment.
+			# going up pulls $top back to the focused row (one row per keypress); going down drops leading rows until the focused row fits - the same one-row-at-a-time viewport shift, never a page restart.
 			$budget = [Math]::Max([Console]::WindowHeight - $headerLines - 3, 3)
 			if ($cursor -lt $top) { $top = $cursor }
 
@@ -305,17 +294,11 @@ function Read-MultiChoice {
 			}
 
 			$drawn = $out.Count + $footer.Count
-			# return to the previous frame's first line - by ITS line count, not
-			# this frame's: scrolling swaps rows of different heights (an unavailable
-			# row is one line, an action row several), so the counts diverge and
-			# a wrong cursor-up leaves the redraw misaligned
+			# return to the previous frame's first line - by ITS line count, not this frame's: scrolling swaps rows of different heights (an unavailable row is one line, an action row several), so the counts diverge and a wrong cursor-up leaves the redraw misaligned
 			if ($previousDrawn -gt 0) { [Console]::Write("$esc[$($previousDrawn)A") }
 			foreach ($line in $out + $footer) { [Console]::Write("$esc[2K$line`r`n") }
 			if ($previousDrawn -gt $drawn) {
-				# the frame shrank: erase the surplus lines the taller previous
-				# frame left below this one, then step back up so the cursor
-				# stays one line below the last drawn line (the next redraw's
-				# cursor-up base)
+				# the frame shrank: erase the surplus lines the taller previous frame left below this one, then step back up so the cursor stays one line below the last drawn line (the next redraw's cursor-up base)
 				$surplus = $previousDrawn - $drawn
 				for ($s = 0; $s -lt $surplus; $s++) { [Console]::Write("$esc[2K`r`n") }
 				[Console]::Write("$esc[$($surplus)A")
