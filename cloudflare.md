@@ -42,5 +42,6 @@ Workers is the deployment platform for sites and APIs; Cloudflare Pages is depre
 
 - Environment: `RELOOP_API_KEY`, `EMAIL_FROM`, optional `RELOOP_BASE_URL` (default `https://reloop.sh`). Production values use `wrangler secret put`; local values live in `.dev.vars`.
 - Send with a plain `fetch` — no SDK: `POST ${base}/api/mail/v1/send` with the `x-api-key` header and JSON fields `from`, `to`, `subject`, `text`, optional `html`, and optional `reply_to`. Use a 15-second abort timeout and throw with the status and body on failure.
+- Reloop requires a non-empty `User-Agent` header on API requests (HTTP 400 `User-Agent header is required` otherwise). Cloudflare Workers `fetch` does not add one by default, so always set it explicitly (for example `my-worker/1.0`).
 - The `from` address must use a verified Reloop sending domain. Verify the application's `reloop.<domain>` subdomain in Reloop before deploy.
 - Discourse: Reloop supports outbound SMTP at `smtp.reloop.sh` on ports `587`, `2587`, and `2025` with STARTTLS. Use any username (for example `reloop`) and the API key as the password. Implicit TLS port `465` is not offered. Discourse has no native Reloop bounce webhook; use the Discourse `mail-receiver` container or a small webhook bridge for inbound replies and bounces. Verify the forum subdomain's SPF, DKIM, and DMARC records.
