@@ -32,8 +32,15 @@ Workers is the deployment platform for sites and APIs; Cloudflare Pages is depre
 - Cloudflare isolates cap subrequests (plan for around 10 on a request) and wall clock (~30 s) — write resumable jobs driven by cron triggers, not unbounded loops; background work after the response dies on serverless isolates.
 - `wrangler tail --format json` is the deployment debugger. Its output is pretty-printed concatenated JSON — parse with a streaming decoder, not line-by-line.
 
-## Email through Mailgun (shared sender)
+## Auth and sessions
 
-- Environment: `MAILGUN_SENDING_KEY`, `MAILGUN_DOMAIN`, `EMAIL_FROM`, optional `MAILGUN_BASE_URL` (EU accounts: `https://api.eu.mailgun.net`).
-- Send with a plain fetch — no SDK: HTTP Basic auth (`api:` + key, base64), `POST ${base}/v3/${domain}/messages`, FormData fields `from`/`to`/`subject`/`text`/optional `html`/optional `h:Reply-To`, and an abort timeout around 15 s. Throw with the status and body on failure.
-- Magic-link sign-in pattern: a 15-minute HMAC-signed link token, a 7-day signed session cookie, and byte-identical responses for known and unknown addresses (no enumeration). Stateless HMAC means links are not single-use — the expiry bounds the replay window; single-use needs storage.
+- Use the shared [bevry-auth](https://github.com/bevry-vibes/bevry-auth) library and [auth strategy](https://github.com/bevry-vibes/bevry-auth/blob/main/auth.md) for stateless magic-link auth. Do not rebuild the session, crypto, origin, or rate-limit helpers in each Worker.
+- The current pattern uses one AES-GCM encrypted `__Host-<application>-session` cookie, a 1-hour browser-bound magic link that stores only the token hash in the pending cookie, and a 3-day idle session refreshed on every authenticated request. The old 15-minute HMAC link token and 7-day signed cookie pattern is retired.
+- Keep email delivery, account lookup, copy, and UI in each project. Fail closed when the provider key is missing; never log or return a link unless an explicit local-only development flag is set.
+
+## Email through Reloop (shared sender)
+
+- Environment: `RELOOP_API_KEY`, `EMAIL_FROM`, optional `RELOOP_BASE_URL` (default `https://reloop.sh`). Production values use `wrangler secret put`; local values live in `.dev.vars`.
+- Send with a plain `fetch` — no SDK: `POST ${base}/api/mail/v1/send` with the `x-api-key` header and JSON fields `from`, `to`, `subject`, `text`, optional `html`, and optional `reply_to`. Use a 15-second abort timeout and throw with the status and body on failure.
+- The `from` address must use a verified Reloop sending domain. Verify the application's `reloop.<domain>` subdomain in Reloop before deploy.
+- Discourse: Reloop supports outbound SMTP at `smtp.reloop.sh` on ports `587`, `2587`, and `2025` with STARTTLS. Use any username (for example `reloop`) and the API key as the password. Implicit TLS port `465` is not offered. Discourse has no native Reloop bounce webhook; use the Discourse `mail-receiver` container or a small webhook bridge for inbound replies and bounces. Verify the forum subdomain's SPF, DKIM, and DMARC records.
