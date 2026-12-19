@@ -33,9 +33,9 @@ A task-specific app has a small, visible scope:
 
 ## reference implementation
 
-[macos-notification-settings-automator](https://github.com/bevry-vibes/macos-notification-settings-automator) is the reference. It ships `Notification Settings Helper.app`, a native Swift app with a bell-and-gear icon and a stable signature. The app has the Accessibility grant. The project never asks for a terminal grant.
+[macos-notification-settings-automator](https://github.com/bevry-vibes/macos-notification-settings-automator) is the reference. It ships `macOS Notification Settings Automator.app`, a native Swift app with a bell-and-gear icon and a stable signature. On macOS 27.3 the app is approved under System & App Protection Override; on earlier macOS it uses Accessibility. The project never asks for a terminal grant.
 
-The helper exposes a file-based command protocol. It opens and reads the Settings UI, clicks controls, and writes results. The app is an `LSUIElement` agent, so it has no Dock icon. The user grants Accessibility once. A rebuild with the same certificate keeps the grant.
+The helper exposes a file-based command protocol. It opens and reads the Settings UI, clicks controls, and writes results. The app is an `LSUIElement` agent, so it has no Dock icon. The user grants access once. A rebuild with the same certificate keeps the grant.
 
 The reusable TCC checks and packaging scripts live in [macos-tcc](https://github.com/bevry-vibes/macos-tcc). It ships a Rust crate, a Swift package, a doctor CLI, a helper sample, and the app-bundle, signing, and reset scripts. The Rust crate is on crates.io; Swift and the scripts use the repository directly. Clone it, use a git tag or a path dependency, or vendor the scripts. No SwiftPM registry publication is needed.
 
@@ -160,7 +160,7 @@ Request the smallest service that completes the task.
 
 | service | use it for | preflight or request |
 | --- | --- | --- |
-| Accessibility | read or control other apps through the Accessibility API | `AXIsProcessTrusted`, `AXIsProcessTrustedWithOptions` (on macOS 27.3 or later, add `kAXTrustedCheckOptionTargetBundleIdentifier` for specific target apps) |
+| System & App Protection Override (Accessibility API) | read or control other apps through the Accessibility API | `AXIsProcessTrusted`, `AXIsProcessTrustedWithOptions` (on macOS 27.3 or later, add `kAXTrustedCheckOptionTargetBundleIdentifier` for specific target apps) |
 | Other apps' data | read another app's container or app group container | macOS 27 denies this by default and does not prompt. The user grants the app access to the container in System Settings > Privacy & Security > Files & Folders. |
 | Automation | send Apple events to a named app | `AEDeterminePermissionToAutomateTarget`, or send the first event |
 | Screen Recording | capture the screen or a window | `CGPreflightScreenCaptureAccess`, `CGRequestScreenCaptureAccess` |
@@ -168,7 +168,7 @@ Request the smallest service that completes the task.
 | Files and Folders | read or write Desktop, Documents, Downloads, removable volumes, or network volumes | the first file access |
 | Full Disk Access | read protected paths that no scoped API reaches | no preflight API |
 
-Accessibility covers UI automation. Screen Recording is separate. A tool can read the Accessibility tree without Screen Recording. A screenshot or a pixel check needs Screen Recording.
+The Accessibility API covers UI automation. On macOS 27.3 the user grants non-Apple apps this access under System & App Protection Override (the Accessibility pane lists only Apple-designated apps). Screen Recording is separate. A tool can read the AX tree without Screen Recording. A screenshot or a pixel check needs Screen Recording.
 
 The [macos-tcc](https://github.com/bevry-vibes/macos-tcc) Rust crate and Swift package wrap these preflight and request calls.
 
@@ -178,9 +178,9 @@ Do not request Full Disk Access when Files and Folders or a scoped API is enough
 
 - **Other apps' data:** macOS 27 denies access to another developer's app data containers and app group containers by default. It does not prompt the user. The user grants the app access to the specific container in System Settings > Privacy & Security > Files & Folders. An app with a bundle identifier can receive a container grant. A process without a bundle identifier cannot, and needs Full Disk Access.
 - **Full Disk Access folders:** on macOS 27.3 the user can grant Full Disk Access to chosen folders only. Choose Folder appears when the user approves the request. Folder grants can be edited from the info button beside the app in Files & Folders.
-- **Accessibility is per target app:** on macOS 27.3 or later, pass `kAXTrustedCheckOptionTargetBundleIdentifier` to `AXIsProcessTrustedWithOptions`: one bundle identifier or an array. Add `kAXTrustedCheckOptionPrompt` to request access to those apps only. The result is advisory, and a rejected request returns `kAXErrorAPIDisabled`. Do not cache the result. Use `kAXTrustedCheckTargetAllApplications` only when the task truly needs every app.
-- **No prompt for independent apps:** the system shows the Accessibility prompt only for Apple-entitled apps. For other apps, the app appears under Recently Requested in the Accessibility or System & App Protection Override pane. The user adds it and picks Choose Apps: per target app, with At Any Time or Ask First. Tell the user not to pick Override System Protections. Ask First shows a temporary "Allow Until Tomorrow" prompt that can lapse when the target app restarts or the screen locks.
-- **Per-target Accessibility does not grant synthetic input:** `CGPreflightPostEventAccess()` stays false and WindowServer logs `EventQuarantine` rejections for `CGEvent.post`. `CGEvent.postToPid` mouse clicks do not register either. Posting input events needs the broad System & App Protection Override grant. Prefer Accessibility actions such as `AXShowMenu` on an element and `AXPress` on the menu item when the app acts on one target app.
+- **System & App Protection Override is per target on macOS 27.3:** on macOS 27.3 or later the user approves non-Apple apps under System Settings > Privacy & Security > System & App Protection Override; the Accessibility pane lists only Apple-designated apps. Under the hood, pass `kAXTrustedCheckOptionTargetBundleIdentifier` to `AXIsProcessTrustedWithOptions`: one bundle identifier or an array. Add `kAXTrustedCheckOptionPrompt` to request access to those apps only. The result is advisory, and a rejected request returns `kAXErrorAPIDisabled`. Do not cache the result. Use `kAXTrustedCheckTargetAllApplications` only when the task truly needs every app.
+- **No prompt for independent apps:** the system shows the prompt only for Apple-entitled apps. Settings panes can be separate ExtensionKit processes: for example, the Notifications pane is `com.apple.Notifications-Settings.extension` ("Notifications (System Settings)"), and a grant for `com.apple.systempreferences` alone exposes only the System Settings sidebar. Such extensions are `XPC!` bundles that Choose Apps cannot select. Include every pane extension in `kAXTrustedCheckOptionTargetBundleIdentifier`, but when per-target access cannot cover a Settings extension or synthetic input is needed, ask the user to grant Override System Protections to the task-specific helper only. For regular apps, open System Settings > Privacy & Security > System & App Protection Override, click +, choose Recently Requested (or Choose App…) and select the app, then choose Choose Apps, select the target apps, and pick At Any Time or Ask First. Never grant Terminal or Ghostty. Ask First shows a temporary "Allow Until Tomorrow" prompt that can lapse when the target app restarts or the screen locks.
+- **Per-target access does not grant synthetic input:** `CGPreflightPostEventAccess()` stays false and WindowServer logs `EventQuarantine` rejections for `CGEvent.post`. `CGEvent.postToPid` mouse clicks do not register either. Posting input events needs the broad Override System Protections grant under System & App Protection Override. Prefer Accessibility API actions such as `AXShowMenu` on an element and `AXPress` on the menu item when the app acts on one target app.
 - **Detect grants by polling:** poll the status check while an explainer or help window is on screen. Use a non-modal help window with live checkmarks. Quit and relaunch the app when TCC caches an old answer.
 
 Add purpose strings to `Info.plist` when the app touches files or sends Apple events:
@@ -192,7 +192,7 @@ Add purpose strings to `Info.plist` when the app touches files or sends Apple ev
 <string>My Task Helper reads the files you select on your Desktop.</string>
 ```
 
-Request Accessibility from the app, not from a shell:
+Request access from the app, not from a shell (on macOS 27.3 users approve it under System & App Protection Override):
 
 ```swift
 import ApplicationServices
@@ -201,7 +201,7 @@ let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true
 let trusted = AXIsProcessTrustedWithOptions(options)
 ```
 
-If the app is not trusted, show a short explanation. Open the exact pane:
+If the app is not approved, show a short explanation. On macOS 27.3 or later, independent apps are added under System Settings > Privacy & Security > System & App Protection Override: click +, choose Recently Requested (or Choose App…), choose Choose Apps for regular apps, and select the target app and At Any Time or Ask First. If the helper must drive a Settings extension or post synthetic input, use Override System Protections for the task-specific helper only. On earlier macOS, open the Accessibility pane:
 
 ```sh
 open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility"
@@ -337,7 +337,7 @@ For data changes, take a backup first and print the restore command. Never hide 
 
 | project | app and grant | lesson |
 | --- | --- | --- |
-| [macos-notification-settings-automator](https://github.com/bevry-vibes/macos-notification-settings-automator) | `Notification Settings Helper.app`, Accessibility | task-specific app, icon, stable signature, file protocol, lock guard |
+| [macos-notification-settings-automator](https://github.com/bevry-vibes/macos-notification-settings-automator) | `macOS Notification Settings Automator.app`, System & App Protection Override (macOS 27.3) | task-specific app, icon, stable signature, file protocol, lock guard |
 | [aural-keyboard](https://github.com/bevry-vibes/aural-keyboard) | `Aural.app`, Input Monitoring | stable self-signed identity, self-disclaim for a bare CLI, `tccutil reset`, pending prompt blocks the API |
 | [command-centre](https://github.com/bevry-vibes/command-centre) | `Command Centre.app`, Full Disk Access | no preflight API, probe a protected path, purpose strings, PTY sessions inherit the app identity |
 | [macos-shortcuts-automator](https://github.com/bevry-vibes/macos-shortcuts-automator) | helper scripts, Accessibility and Screen Recording | AX versus CGEvent, verification, frontmost gating, START and FINISH cues |
