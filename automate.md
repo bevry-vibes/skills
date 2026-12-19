@@ -4,13 +4,13 @@ How to automate macOS without granting broad permissions to a terminal or a gene
 
 ## the rule
 
-Never request Accessibility, Automation, Screen Recording, Input Monitoring, or Full Disk Access for a terminal app. This rule covers Terminal, iTerm2, Ghostty, Warp, and every other terminal or shell.
+Never request System & App Protection Override, Automation, Screen Recording, Input Monitoring, or Full Disk Access for a terminal app. This rule covers Terminal, iTerm2, Ghostty, Warp, and every other terminal or shell.
 
 Never ask the user to grant a general harness app when a task-specific app will do. This rule covers OpenCode desktop, the OpenCode helper, and any other agent host.
 
 Build a task-specific app instead. Give it a descriptive name and an icon. Grant the permission to that app only.
 
-If a guide tells the user to grant Accessibility to Terminal or Ghostty, that guide is wrong. Replace the step with a task-specific app. If a permission prompt names Terminal or Ghostty, close it without clicking Allow. Fix the launch path.
+If a guide tells the user to grant System & App Protection Override or Accessibility to Terminal or Ghostty, that guide is wrong. Replace the step with a task-specific app. If a permission prompt names Terminal or Ghostty, close it without clicking Allow. Fix the launch path.
 
 ## why terminal grants fail
 
@@ -22,7 +22,7 @@ The grant is fragile. It is tied to the terminal's code signature. A terminal up
 
 The user cannot audit it. All terminal work shares one permission entry.
 
-A terminal-wide Accessibility grant lets any command read every window and type into every app. A terminal-wide Screen Recording grant lets any command capture the screen. A general harness grant has the same problem at a larger scope.
+A terminal-wide System & App Protection Override grant lets any command read every window and type into every app. A terminal-wide Screen Recording grant lets any command capture the screen. A general harness grant has the same problem at a larger scope.
 
 A task-specific app has a small, visible scope:
 
@@ -160,7 +160,7 @@ Request the smallest service that completes the task.
 
 | service | use it for | preflight or request |
 | --- | --- | --- |
-| System & App Protection Override (Accessibility API) | read or control other apps through the Accessibility API | `AXIsProcessTrusted`, `AXIsProcessTrustedWithOptions` (on macOS 27.3 or later, add `kAXTrustedCheckOptionTargetBundleIdentifier` for specific target apps) |
+| System & App Protection Override | read or control other apps through the AX API | `AXIsProcessTrusted`, `AXIsProcessTrustedWithOptions` (on macOS 27.3 or later, add `kAXTrustedCheckOptionTargetBundleIdentifier` for specific target apps) |
 | Other apps' data | read another app's container or app group container | macOS 27 denies this by default and does not prompt. The user grants the app access to the container in System Settings > Privacy & Security > Files & Folders. |
 | Automation | send Apple events to a named app | `AEDeterminePermissionToAutomateTarget`, or send the first event |
 | Screen Recording | capture the screen or a window | `CGPreflightScreenCaptureAccess`, `CGRequestScreenCaptureAccess` |
@@ -168,7 +168,9 @@ Request the smallest service that completes the task.
 | Files and Folders | read or write Desktop, Documents, Downloads, removable volumes, or network volumes | the first file access |
 | Full Disk Access | read protected paths that no scoped API reaches | no preflight API |
 
-The Accessibility API covers UI automation. On macOS 27.3 the user grants non-Apple apps this access under System & App Protection Override (the Accessibility pane lists only Apple-designated apps). Screen Recording is separate. A tool can read the AX tree without Screen Recording. A screenshot or a pixel check needs Screen Recording.
+The AX API covers UI automation. On macOS 27.3 the user grants non-Apple apps this access under System & App Protection Override (the Accessibility pane lists only Apple-designated apps). Screen Recording is separate. A tool can read the AX tree without Screen Recording. A screenshot or a pixel check needs Screen Recording.
+
+The TCC service key, reset name, and AX API identifiers keep the historical name Accessibility: `Service::Accessibility`, `.accessibility`, `tccutil reset Accessibility`, and `AXIsProcessTrusted`.
 
 The [macos-tcc](https://github.com/bevry-vibes/macos-tcc) Rust crate and Swift package wrap these preflight and request calls.
 
@@ -180,7 +182,7 @@ Do not request Full Disk Access when Files and Folders or a scoped API is enough
 - **Full Disk Access folders:** on macOS 27.3 the user can grant Full Disk Access to chosen folders only. Choose Folder appears when the user approves the request. Folder grants can be edited from the info button beside the app in Files & Folders.
 - **System & App Protection Override is per target on macOS 27.3:** on macOS 27.3 or later the user approves non-Apple apps under System Settings > Privacy & Security > System & App Protection Override; the Accessibility pane lists only Apple-designated apps. Under the hood, pass `kAXTrustedCheckOptionTargetBundleIdentifier` to `AXIsProcessTrustedWithOptions`: one bundle identifier or an array. Add `kAXTrustedCheckOptionPrompt` to request access to those apps only. The result is advisory, and a rejected request returns `kAXErrorAPIDisabled`. Do not cache the result. Use `kAXTrustedCheckTargetAllApplications` only when the task truly needs every app.
 - **No prompt for independent apps:** the system shows the prompt only for Apple-entitled apps. Settings panes can be separate ExtensionKit processes: for example, the Notifications pane is `com.apple.Notifications-Settings.extension` ("Notifications (System Settings)"), and a grant for `com.apple.systempreferences` alone exposes only the System Settings sidebar. Such extensions are `XPC!` bundles that Choose Apps cannot select. Include every pane extension in `kAXTrustedCheckOptionTargetBundleIdentifier`, but when per-target access cannot cover a Settings extension or synthetic input is needed, ask the user to grant Override System Protections to the task-specific helper only. For regular apps, open System Settings > Privacy & Security > System & App Protection Override, click +, choose Recently Requested (or Choose App…) and select the app, then choose Choose Apps, select the target apps, and pick At Any Time or Ask First. Never grant Terminal or Ghostty. Ask First shows a temporary "Allow Until Tomorrow" prompt that can lapse when the target app restarts or the screen locks.
-- **Per-target access does not grant synthetic input:** `CGPreflightPostEventAccess()` stays false and WindowServer logs `EventQuarantine` rejections for `CGEvent.post`. `CGEvent.postToPid` mouse clicks do not register either. Posting input events needs the broad Override System Protections grant under System & App Protection Override. Prefer Accessibility API actions such as `AXShowMenu` on an element and `AXPress` on the menu item when the app acts on one target app.
+- **Per-target access does not grant synthetic input:** `CGPreflightPostEventAccess()` stays false and WindowServer logs `EventQuarantine` rejections for `CGEvent.post`. `CGEvent.postToPid` mouse clicks do not register either. Posting input events needs the broad Override System Protections grant under System & App Protection Override. Prefer AX actions such as `AXShowMenu` on an element and `AXPress` on the menu item when the app acts on one target app.
 - **Detect grants by polling:** poll the status check while an explainer or help window is on screen. Use a non-modal help window with live checkmarks. Quit and relaunch the app when TCC caches an old answer.
 
 Add purpose strings to `Info.plist` when the app touches files or sends Apple events:
@@ -223,7 +225,7 @@ tccutil reset SystemPolicyAppData com.example.mytaskhelper
 tccutil reset SystemPolicyAppDataDetailed com.example.mytaskhelper
 ```
 
-On macOS 27, per-target and global Accessibility grants both reset with `Accessibility`. Other-app data grants use `SystemPolicyAppData` and `SystemPolicyAppDataDetailed`; Full Disk Access uses `SystemPolicyAllFiles`.
+On macOS 27, per-target and global System & App Protection Override grants both reset with the TCC service name `Accessibility`. Other-app data grants use `SystemPolicyAppData` and `SystemPolicyAppDataDetailed`; Full Disk Access uses `SystemPolicyAllFiles`.
 
 Service names vary by macOS. Check `tccutil help` when a name is rejected. Reset only your app's bundle identifier. Do not reset another app's grants without the user's approval.
 
@@ -239,7 +241,7 @@ log show --predicate 'subsystem == "com.apple.TCC"' --last 2m
 
 Keep the UI work in the task-specific app. The terminal only builds and launches the app.
 
-Use the Accessibility tree for state and for AppKit controls. Use a true `CGEvent` mouse click for SwiftUI controls that ignore `AXPress`. Re-find each element by its label or frame after a render. Do not cache an element path across a render.
+Use the AX tree for state and for AppKit controls. Use a true `CGEvent` mouse click for SwiftUI controls that ignore `AXPress`. Re-find each element by its label or frame after a render. Do not cache an element path across a render.
 
 Verify every step. Read the control value, the row label, or the page text after the action. A click that changed nothing is a failure, not a completed step.
 
@@ -300,9 +302,9 @@ A synthetic `CGEvent` mouse-down, move, and up sequence may not start SwiftUI's 
 
 ### activate an accessory app
 
-An `LSUIElement` menu-bar app may not become frontmost with `tell application "MyTask" to activate`. Click the window title bar once, then check `NSWorkspace.shared.frontmostApplication` or the Accessibility `AXFrontmost` attribute. Do not send a key until the target is frontmost.
+An `LSUIElement` menu-bar app may not become frontmost with `tell application "MyTask" to activate`. Click the window title bar once, then check `NSWorkspace.shared.frontmostApplication` or the AX `AXFrontmost` attribute. Do not send a key until the target is frontmost.
 
-Do not use `osascript` from a terminal to check frontmost or permissions. The helper's own Accessibility and `NSWorkspace` APIs give the answer without a terminal grant.
+Do not use `osascript` from a terminal to check frontmost or permissions. The helper's own AX and `NSWorkspace` APIs give the answer without a terminal grant.
 
 ### verify with pixels and recordings
 
@@ -340,8 +342,8 @@ For data changes, take a backup first and print the restore command. Never hide 
 | [macos-notification-settings-automator](https://github.com/bevry-vibes/macos-notification-settings-automator) | `macOS Notification Settings Automator.app`, System & App Protection Override (macOS 27.3) | task-specific app, icon, stable signature, file protocol, lock guard |
 | [aural-keyboard](https://github.com/bevry-vibes/aural-keyboard) | `Aural.app`, Input Monitoring | stable self-signed identity, self-disclaim for a bare CLI, `tccutil reset`, pending prompt blocks the API |
 | [command-centre](https://github.com/bevry-vibes/command-centre) | `Command Centre.app`, Full Disk Access | no preflight API, probe a protected path, purpose strings, PTY sessions inherit the app identity |
-| [macos-shortcuts-automator](https://github.com/bevry-vibes/macos-shortcuts-automator) | helper scripts, Accessibility and Screen Recording | AX versus CGEvent, verification, frontmost gating, START and FINISH cues |
-| [elopli](https://github.com/bevry-vibes/elopli) | OpenCode desktop, Accessibility and Automation | grant to an app, not a terminal; prefer a task-specific app over the general harness |
+| [macos-shortcuts-automator](https://github.com/bevry-vibes/macos-shortcuts-automator) | helper scripts, System & App Protection Override and Screen Recording | AX versus CGEvent, verification, frontmost gating, START and FINISH cues |
+| [elopli](https://github.com/bevry-vibes/elopli) | OpenCode desktop, System & App Protection Override and Automation | grant to an app, not a terminal; prefer a task-specific app over the general harness |
 | [say-voice](https://github.com/bevry-vibes/say-voice) | none | voice announcements for long or risky runs |
 
 ## checklist
