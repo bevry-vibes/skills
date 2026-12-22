@@ -13,6 +13,16 @@ Insert any project-specific overrides under the custom segment:
 # CUSTOM
 ```
 
+## documentation
+
+In a `bevry-vibes/*` repository, documentation in `docs/` is authored and stays tracked. The shared `.gitignore` excludes `docs/` for generated documentation in `bevry/*` repositories. Add this override under `CUSTOM`:
+
+```
+# Documentation is tracked in this project
+!docs/
+!docs/**
+```
+
 ## design record
 
 Create a repo-root `DESIGN.md` per [design.md](design.md) and reference it from `AGENTS.md`.
