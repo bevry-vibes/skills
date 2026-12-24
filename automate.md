@@ -373,6 +373,10 @@ For data changes, take a backup first and print the restore command. Never hide 
 5. Do not reset the terminal's other permissions. Remove only the grant that the app replaces.
 6. Update every project guide that tells the user to grant a terminal. Replace it with the app's install and grant steps.
 
+## make OpenCode Browse online
+
+If OpenCode Browse is requested but is disconnected, you may open Google Chrome or Firefox in their `OpenCode` profile if the profile exists — this should provide the connection. If the profile does not exist or the connection still fails, inform the user how to connect OpenCode Browse.
+
 ## relationship to other skills
 
 - [build.md](build.md) covers app packaging, login-autostart, code signing, and the TCC model for menu-bar apps.
