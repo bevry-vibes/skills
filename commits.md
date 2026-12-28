@@ -4,6 +4,12 @@
 
 Each commit must contain one logical change and only work produced in this conversation.
 
+## push and release order
+
+Before pushing, pull and rebase on the remote, run the project's local verification checks, and read the post-commit verification in [author.md](author.md). Push only after those pass and the remote has not moved.
+
+Before a release, pull, verify the release commit, push `main`, then create and push the annotated tag. Watch the release workflow to completion and verify the published release before reporting it.
+
 ## commit message format
 
 All commits MUST follow the Conventional Commits 1.0.0 specification:
