@@ -154,6 +154,14 @@ Do not launch the inner binary from the terminal for the first run. TCC can attr
 
 After the user grants the permission, relaunch the app. TCC caches the decision for a running process. A fresh launch picks up the grant.
 
+## launch at login
+
+Do not install a legacy `~/Library/LaunchAgents/<label>.plist` that runs `/usr/bin/open` for a self-signed app. Login Items shows it as `open` with the generic `exec` icon, or as the signing certificate organization, because `AssociatedBundleIdentifiers` requires a matching Team Identifier and self-signed identities have none.
+
+Embed the LaunchAgent at `Contents/Library/LaunchAgents/<label>.plist` in the app bundle, set `BundleProgram` to a signed helper inside the bundle (such as `Contents/Helpers/<login-helper>`), and register it from the app with `SMAppService.agent(plistName:)`. The helper must only call `open -g -a <app>` (or `open -g -b <bundle-id>`) and exit, so the app process holds the TCC identity and LaunchServices does not start a duplicate. Remove any legacy plist during install and unregister the agent on uninstall.
+
+Verify with `sfltool dumpbtm`: the agent must have `Type: agent`, a relative `Contents/Library/LaunchAgents/...` URL, and `Parent Identifier: 2.<bundle-id>`. A fresh registration starts with the Login Items toggle on and does not preserve an earlier disabled state. `sudo sfltool resetbtm` plus logout clears every app's background approvals, so use it only as a last resort. See [macos-tcc](https://github.com/bevry-vibes/macos-tcc) for the packaging guidance.
+
 ## request only what you need
 
 Request the smallest service that completes the task.
